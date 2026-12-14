@@ -123,12 +123,14 @@ By default, all LEDs in the strip are 'disabled'. Before any of them will do any
 
 ## Betaflight LED strip Profiles
 
-Betaflight provides three LED strip 'Profiles', or operating modes: STATUS, RACE and BEACON.
-Only one of these may be active at a time.
+Betaflight provides three LED strip profiles: STATUS, RACE and BEACON.
+Only one is active at a time. Each profile has its own LED layout, color palette and overlay values.
+
+`led`, `color`, `mode_color` and the `ledstrip_profile_*` settings apply to the **selected** profile. `dump` prints a section per LED profile.
 
 ### Selecting the Profile to use
 
-The profile may be selected using the CLI, the OSD LED strip menu, or from an adjustment channel, i.e. switch on your radio. Note that the adjustment channel from your radio overrides all other LED strip profile selection options.
+The profile may be selected using the CLI, the OSD LED strip menu, the Configurator LED Strip tab, or from an adjustment channel, i.e. switch on your radio. Note that the adjustment channel from your radio overrides all other LED strip profile selection options.
 
 #### OPTION 1: Use the CLI to select the LED strip profile.
 
@@ -158,12 +160,37 @@ The profile may be selected using the CLI, the OSD LED strip menu, or from an ad
 4. Copy the adjrange configured in step 2. above and paste it in the command window. Change the '1' following the range of the channel to '30' and press enter. Type `save` and press enter. The configured adjrange will now be saved and the FC will reboot.
 5. Configure the AUX channel on your radio. When this channel is changed the selected LED strip profile will change between STATUS, RACE and BEACON, you should see the LED function change as you do this.
 
+### Renderer
+
+Each profile has `ledstrip_profile_renderer`:
+
+| Value | Behaviour |
+| --- | --- |
+| SIMPLE | All LEDs use `ledstrip_race_color` (RACE) or `ledstrip_beacon_color` (BEACON). The overlay grid is ignored. |
+| OVERLAY | The profile layout, colors and overlays run (same functions as STATUS). |
+
+RACE and BEACON default to SIMPLE. STATUS defaults to OVERLAY. Set RACE or BEACON to OVERLAY to keep a custom grid on that profile.
+
+### Profile overlay settings
+
+`0` on a profile field means "use the master `ledstrip_*` value". Brightness `1` turns the strip off for that profile. Valid brightness is 5–100.
+
+| Setting | Master | Profile (selected) | Notes |
+| --- | --- | --- | --- |
+| Name | | `ledstrip_profile_name` | Up to 8 characters |
+| Renderer | | `ledstrip_profile_renderer` | OVERLAY or SIMPLE |
+| Brightness | `ledstrip_brightness` (5–100) | `ledstrip_profile_brightness` | 0 = master, 1 = off |
+| Larson step | `ledstrip_larson_step` (1–255) | `ledstrip_profile_larson_step` | Replaces the old fixed step of 15 |
+| Rainbow | `ledstrip_rainbow_delta` / `_freq` | `ledstrip_profile_rainbow_*` | |
+| Blink | `ledstrip_blink_pattern` / `_flash_ms` / `_gap_ms` / `_pause_ms` | `ledstrip_profile_blink_*` | |
+
+Blink patterns: AUTO (use master), FLASH (one flash + pause), DOUBLE (flash + gap + flash + pause). Default is DOUBLE, 100 ms flash, 100 ms gap, 1300 ms pause (same as the old B overlay). FLASH flash/gap 20–300 ms, pause 100–2000 ms. DOUBLE pause minimum at runtime is 200 ms.
+
 ### The RACE Profile
 
-The RACE profile sets all LEDs to one single color, either the colour selected by the user, or to a colour that reflects the currently active VTx channel.
+With the default SIMPLE renderer, the RACE profile sets all LEDs to one single color, either the colour selected by the user, or to a colour that reflects the currently active VTx channel. Overlay grid settings are ignored until `ledstrip_profile_renderer` is OVERLAY.
 
-While the RACE profile is active, no other information is displayed by the LEDs, and all settings in Configurator's LED Configuration Tab, other than the brightness of the whole strip, are ignored.
-It must be configured via the CLI:
+Configure the race color via the CLI:
 
 Type `get ledstrip_race_color` followed by enter to display the currently selected race color.
 
@@ -197,7 +224,7 @@ The only way change the color assigned to a given frequency range is to edit the
 
 ### The BEACON Profile
 
-This flashes all LEDs white once per second. It is typically enabled via the radio or OSD to help find a lost quad. When in this profile, no other information is displayed on the LEDs.
+With the default SIMPLE renderer, this flashes all LEDs white once per second (`ledstrip_beacon_period_ms` / `ledstrip_beacon_percent`). It is typically enabled via the radio or OSD to help find a lost quad. Overlay grid settings are ignored until `ledstrip_profile_renderer` is OVERLAY.
 
 ### The STATUS Profile
 
@@ -379,7 +406,7 @@ Note: this mode requires a current sensor. If you don't have the actual device y
 
 #### Blink
 
-This mode blinks the current LED, alternatively from black to the current active color.
+This overlay blinks the current LED. The pattern is `ledstrip_blink_pattern` (or the selected profile override): FLASH is one flash then a pause; DOUBLE is flash, gap, flash, then a pause. Default is DOUBLE (100 / 100 / 1300 ms).
 
 #### Larson Scanner (Cylon Effect)
 
